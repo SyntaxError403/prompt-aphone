@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+:root {
+  --bg-paper: #FAF6EE;
+  --bg-surface: #FFFDF8;
+  --ink-primary: #1F2430;
+  --ink-muted: #5C6475;
+  --accent-coral: #FF6B5B;
+  --accent-sunshine: #FFD166;
+  --accent-mint: #2EC4B6;
+  --accent-periwinkle: #6C8CFF;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-paper);
+    background-image:
+      radial-gradient(rgba(31, 36, 48, 0.06) 1px, transparent 1px);
+    background-size: 20px 20px;
+    color: var(--ink-primary);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100%;
+    margin: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Fredoka', 'Plus Jakarta Sans', system-ui, sans-serif;
+    letter-spacing: -0.01em;
+  }
+
+  .font-hand {
+    font-family: 'Patrick Hand', 'Fredoka', cursive, sans-serif;
+  }
+
+  .font-mono-code {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+.sketch-card {
+  background-color: var(--bg-surface);
+  border: 2px solid var(--ink-primary);
+  border-radius: 18px 22px 19px 24px / 22px 18px 24px 19px;
+  box-shadow: 4px 4px 0 var(--ink-primary);
+}
+
+.sketch-card-sm {
+  background-color: var(--bg-surface);
+  border: 2px solid var(--ink-primary);
+  border-radius: 14px 17px 15px 18px / 17px 14px 18px 15px;
+  box-shadow: 3px 3px 0 var(--ink-primary);
+}
+
+.sketch-button {
+  border: 2px solid var(--ink-primary);
+  border-radius: 14px 16px 13px 17px / 16px 13px 17px 14px;
+  box-shadow: 3px 3px 0 var(--ink-primary);
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 150ms ease;
+  cursor: pointer;
+}
+
+.sketch-button:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--ink-primary);
+}
+
+.sketch-button:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink-primary);
+}
+
+.sketch-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sketch-input {
+  background-color: #FFFFFF;
+  border: 2px solid var(--ink-primary);
+  border-radius: 12px 15px 13px 14px / 14px 12px 15px 13px;
+  box-shadow: 2px 2px 0 rgba(31, 36, 48, 0.14);
+  transition: box-shadow 120ms ease, border-color 120ms ease;
+}
+
+.sketch-input:focus {
+  outline: none;
+  border-color: var(--accent-periwinkle);
+  box-shadow: 3px 3px 0 var(--ink-primary);
+}
+
+@keyframes sketch-float {
+  0%, 100% {
+    transform: translateY(0px) rotate(-0.8deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(0.8deg);
+  }
+}
+
+@keyframes wire-pulse {
+  0% {
+    stroke-dashoffset: 24;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.95) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes confetti-drift {
+  0% {
+    transform: translateY(-10px) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(80px) rotate(220deg);
+    opacity: 0;
+  }
+}
+
+.animate-sketch-float {
+  animation: sketch-float 3.4s ease-in-out infinite;
+}
+
+.animate-wire-pulse {
+  stroke-dasharray: 6 6;
+  animation: wire-pulse 1.2s linear infinite;
+}
+
+.animate-pop-in {
+  animation: pop-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
