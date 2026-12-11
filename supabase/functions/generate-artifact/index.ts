@@ -33,6 +33,11 @@ interface ChainStepRow {
   artifact_updated_at: string;
 }
 
+function redactStepForClient(step: ChainStepRow): Omit<ChainStepRow, 'prompt_text'> {
+  const { prompt_text: _redacted, ...safeStep } = step;
+  return safeStep;
+}
+
 const DECODE_FALLBACK_SEEDS = [
   {
     seed: 'A disco flamingo piloting a brass submarine through neon soup',
@@ -108,6 +113,7 @@ async function generateAndPersistStepArtifact(
       artifact_updated_at: nowIso,
     })
     .eq('id', step.id)
+    .eq('room_id', step.room_id)
     .or(
       `artifact_status.in.(pending,failed),and(artifact_status.eq.generating,artifact_updated_at.lt.${staleCutoff})`,
     )
@@ -173,6 +179,7 @@ async function generateAndPersistStepArtifact(
       .from('chain_steps')
       .update(updateFields)
       .eq('id', step.id)
+      .eq('room_id', step.room_id)
       .select('*')
       .single();
 
@@ -197,7 +204,8 @@ async function generateAndPersistStepArtifact(
         artifact_status: 'failed',
         artifact_updated_at: new Date().toISOString(),
       })
-      .eq('id', step.id);
+      .eq('id', step.id)
+      .eq('room_id', step.room_id);
 
     throw genErr;
   }
@@ -265,11 +273,23 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'Room not found' }, 404);
     }
 
+    const { data: chainRow, error: chainErr } = await supabaseAdmin
+      .from('chains')
+      .select('id, room_id')
+      .eq('id', chainId)
+      .eq('room_id', roomId)
+      .single();
+
+    if (chainErr || !chainRow) {
+      return jsonResponse({ error: 'Chain not found in this room' }, 404);
+    }
+
     if (action === 'solo_decode_seed') {
       const { data: existingSteps } = await supabaseAdmin
         .from('chain_steps')
         .select('*')
         .eq('chain_id', chainId)
+        .eq('room_id', roomId)
         .in('step_index', [0, 1])
         .order('step_index');
 
@@ -279,7 +299,11 @@ Deno.serve(async (req: Request) => {
       if (existing0?.artifact_status === 'ready' && existing1?.artifact_status === 'ready') {
         await supabaseAdmin.rpc('advance_solo_to_step', { p_room_id: roomId, p_next_step: 2 });
         await emitArtifactReady(supabaseUrl, serviceRoleKey, roomId, chainId, 1, 'ready');
-        return jsonResponse({ ok: true, idempotent: true, step: existing1 });
+        return jsonResponse({
+          ok: true,
+          idempotent: true,
+          step: redactStepForClient(existing1),
+        });
       }
 
       const fallback =
@@ -336,6 +360,7 @@ Deno.serve(async (req: Request) => {
         .from('chain_steps')
         .select('*')
         .eq('chain_id', chainId)
+        .eq('room_id', roomId)
         .eq('step_index', 0)
         .single();
 
@@ -368,6 +393,7 @@ Deno.serve(async (req: Request) => {
         .from('chain_steps')
         .select('*')
         .eq('chain_id', chainId)
+        .eq('room_id', roomId)
         .eq('step_index', 1)
         .single();
 
@@ -379,7 +405,7 @@ Deno.serve(async (req: Request) => {
       );
 
       await supabaseAdmin.rpc('advance_solo_to_step', { p_room_id: roomId, p_next_step: 2 });
-      return jsonResponse({ ok: true, step: ready1 });
+      return jsonResponse({ ok: true, step: redactStepForClient(ready1) });
     }
 
     if (typeof stepIndex !== 'number' || stepIndex < 0) {
@@ -390,6 +416,7 @@ Deno.serve(async (req: Request) => {
       .from('chain_steps')
       .select('*')
       .eq('chain_id', chainId)
+      .eq('room_id', roomId)
       .eq('step_index', stepIndex)
       .single();
 
@@ -411,13 +438,14 @@ Deno.serve(async (req: Request) => {
           p_room_id: roomId,
           p_next_step: room.max_steps,
         });
-        return jsonResponse({ ok: true, step: generatedStep });
+        return jsonResponse({ ok: true, step: redactStepForClient(generatedStep) });
       }
 
       const { data: existingAi } = await supabaseAdmin
         .from('chain_steps')
         .select('*')
         .eq('chain_id', chainId)
+        .eq('room_id', roomId)
         .eq('step_index', aiIndex)
         .maybeSingle();
 
@@ -434,7 +462,12 @@ Deno.serve(async (req: Request) => {
           aiIndex,
           'ready',
         );
-        return jsonResponse({ ok: true, idempotent: true, step: existingAi });
+        return jsonResponse({
+          ok: true,
+          idempotent: true,
+          step: redactStepForClient(generatedStep),
+          aiStep: redactStepForClient(existingAi as ChainStepRow),
+        });
       }
 
       if (!existingAi) {
@@ -481,6 +514,7 @@ Deno.serve(async (req: Request) => {
         .from('chain_steps')
         .select('*')
         .eq('chain_id', chainId)
+        .eq('room_id', roomId)
         .eq('step_index', aiIndex)
         .single();
 
@@ -496,10 +530,14 @@ Deno.serve(async (req: Request) => {
         p_next_step: stepIndex + 2,
       });
 
-      return jsonResponse({ ok: true, step: generatedStep, aiStep: readyAi });
+      return jsonResponse({
+        ok: true,
+        step: redactStepForClient(generatedStep),
+        aiStep: redactStepForClient(readyAi),
+      });
     }
 
-    return jsonResponse({ ok: true, step: generatedStep });
+    return jsonResponse({ ok: true, step: redactStepForClient(generatedStep) });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unexpected generation error';
     console.error('generate-artifact error:', message);
