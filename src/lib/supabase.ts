@@ -7,43 +7,52 @@ import type {
   RoomPlayer,
 } from '../types/game';
 
-export interface Database {
+type RowRecord<T> = { [K in keyof T]: T[K] };
+
+export type Database = {
   public: {
     Tables: {
       rooms: {
-        Row: Room;
-        Insert: Partial<Room> & Pick<Room, 'code' | 'host_user_id' | 'mode'>;
-        Update: Partial<Room>;
+        Row: RowRecord<Room>;
+        Insert: RowRecord<Partial<Room> & Pick<Room, 'code' | 'host_user_id' | 'mode'>>;
+        Update: RowRecord<Partial<Room>>;
         Relationships: [];
       };
       room_players: {
-        Row: RoomPlayer;
-        Insert: Partial<RoomPlayer> &
-          Pick<RoomPlayer, 'room_id' | 'user_id' | 'display_name' | 'avatar_seed'>;
-        Update: Partial<RoomPlayer>;
+        Row: RowRecord<RoomPlayer>;
+        Insert: RowRecord<
+          Partial<RoomPlayer> &
+            Pick<RoomPlayer, 'room_id' | 'user_id' | 'display_name' | 'avatar_seed'>
+        >;
+        Update: RowRecord<Partial<RoomPlayer>>;
         Relationships: [];
       };
       chains: {
-        Row: Chain;
-        Insert: Partial<Chain> &
-          Pick<Chain, 'room_id' | 'owner_user_id' | 'target_steps'>;
-        Update: Partial<Chain>;
+        Row: RowRecord<Chain>;
+        Insert: RowRecord<
+          Partial<Chain> & Pick<Chain, 'room_id' | 'owner_user_id' | 'target_steps'>
+        >;
+        Update: RowRecord<Partial<Chain>>;
         Relationships: [];
       };
       chain_steps: {
-        Row: ChainStep;
-        Insert: Partial<ChainStep> &
-          Pick<ChainStep, 'chain_id' | 'room_id' | 'step_index' | 'step_kind' | 'medium'> & {
-            prompt_text: string;
-          };
-        Update: Partial<ChainStep>;
+        Row: RowRecord<ChainStep>;
+        Insert: RowRecord<
+          Partial<ChainStep> &
+            Pick<ChainStep, 'chain_id' | 'room_id' | 'step_index' | 'step_kind' | 'medium'> & {
+              prompt_text: string;
+            }
+        >;
+        Update: RowRecord<Partial<ChainStep>>;
         Relationships: [];
       };
       chain_votes: {
-        Row: ChainVote;
-        Insert: Partial<ChainVote> &
-          Pick<ChainVote, 'room_id' | 'chain_id' | 'voter_user_id' | 'category'>;
-        Update: Partial<ChainVote>;
+        Row: RowRecord<ChainVote>;
+        Insert: RowRecord<
+          Partial<ChainVote> &
+            Pick<ChainVote, 'room_id' | 'chain_id' | 'voter_user_id' | 'category'>
+        >;
+        Update: RowRecord<Partial<ChainVote>>;
         Relationships: [];
       };
     };
@@ -63,7 +72,7 @@ export interface Database {
           p_twists_enabled?: boolean;
           p_team?: string;
         };
-        Returns: Room;
+        Returns: RowRecord<Room>;
       };
       join_room: {
         Args: {
@@ -71,7 +80,7 @@ export interface Database {
           p_display_name: string;
           p_team?: string;
         };
-        Returns: Room;
+        Returns: RowRecord<Room>;
       };
       toggle_ready: {
         Args: {
@@ -79,11 +88,11 @@ export interface Database {
           p_ready: boolean;
           p_team?: string | null;
         };
-        Returns: RoomPlayer;
+        Returns: RowRecord<RoomPlayer>;
       };
       start_game: {
         Args: { p_room_id: string };
-        Returns: Room;
+        Returns: RowRecord<Room>;
       };
       get_my_assignment: {
         Args: { p_room_id: string };
@@ -97,11 +106,11 @@ export interface Database {
           p_prompt_text: string;
           p_used_peek?: boolean;
         };
-        Returns: ChainStep;
+        Returns: RowRecord<ChainStep>;
       };
       force_advance_step: {
         Args: { p_room_id: string };
-        Returns: Room;
+        Returns: RowRecord<Room>;
       };
       cast_vote: {
         Args: {
@@ -109,17 +118,17 @@ export interface Database {
           p_chain_id: string;
           p_category: string;
         };
-        Returns: ChainVote;
+        Returns: RowRecord<ChainVote>;
       };
       advance_to_reveal: {
         Args: { p_room_id: string };
-        Returns: Room;
+        Returns: RowRecord<Room>;
       };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };
-}
+};
 
 const rawUrl = import.meta.env.VITE_SUPABASE_URL;
 const rawAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
