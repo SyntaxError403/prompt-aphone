@@ -40,12 +40,12 @@ function getGeminiApiKey(): string {
 }
 
 function stripMarkdownFences(raw: string): string {
-  let text = raw.trim();
-  const fenceMatch = text.match(/^```(?:json|html|HTML|JSON)?\s*\n?([\s\S]*?)\n?```$/);
+  const text = raw.trim();
+  const fenceMatch = text.match(/```(?:json|html|HTML|JSON)?\s*\n?([\s\S]*?)\n?```/);
   if (fenceMatch) {
-    text = fenceMatch[1].trim();
+    return fenceMatch[1].trim();
   }
-  return text;
+  return text.replace(/^```(?:json|html|HTML|JSON)?\s*/i, '').replace(/\s*```$/i, '').trim();
 }
 
 function extractNonThoughtText(data: GeminiResponse): string {
@@ -158,10 +158,22 @@ export async function generateTextWithGemini(
     .filter(Boolean)
     .join('\n');
 
+  const userMessage = [
+    'Do NOT generate an image. Reply with TEXT ONLY.',
+    'Write 2 to 4 vivid sentences (or a 5-7-5 haiku if requested) depicting the scene without quoting the prompt verbatim.',
+    twistHint,
+    `Scene prompt: ${prompt}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
   const data = await callGemini({
     systemInstruction: { parts: [{ text: systemText }] },
-    contents: [{ role: 'user', parts: [{ text: `Scene prompt: ${prompt}` }] }],
-    generationConfig: { temperature: 0.9 },
+    contents: [{ role: 'user', parts: [{ text: userMessage }] }],
+    generationConfig: {
+      responseModalities: ['TEXT'],
+      temperature: 0.9,
+    },
   });
 
   const raw = stripMarkdownFences(extractNonThoughtText(data));
@@ -190,13 +202,31 @@ export async function generateWebSnapshotWithGemini(
     .filter(Boolean)
     .join('\n');
 
+  const userMessage = [
+    'Do NOT generate an image. Reply with RAW HTML CODE ONLY (starting with <!doctype html>, no markdown fences or commentary).',
+    twistHint,
+    `Build a visual web snapshot for: ${prompt}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
   const data = await callGemini({
     systemInstruction: { parts: [{ text: systemText }] },
-    contents: [{ role: 'user', parts: [{ text: `Build a visual web snapshot for: ${prompt}` }] }],
-    generationConfig: { temperature: 0.85 },
+    contents: [{ role: 'user', parts: [{ text: userMessage }] }],
+    generationConfig: {
+      responseModalities: ['TEXT'],
+      temperature: 0.85,
+    },
   });
 
-  const raw = stripMarkdownFences(extractNonThoughtText(data));
+  let raw = stripMarkdownFences(extractNonThoughtText(data));
+  const docMatch = raw.match(/(<!doctype\s+html[\s\S]*|<html[\s\S]*<\/html>)/i);
+  if (docMatch) {
+    raw = docMatch[1].trim();
+  } else if (raw.includes('<') && !/<html\b/i.test(raw)) {
+    raw = `<!doctype html><html><head><meta charset="utf-8" /></head><body style="margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:#FAF6EE;color:#1F2430;">${raw}</body></html>`;
+  }
+
   if (!raw || !raw.includes('<')) {
     throw new Error('Gemini returned invalid web snapshot HTML');
   }
@@ -213,8 +243,20 @@ export async function generateJsonWithGemini<T>(
       systemInstruction: {
         parts: [{ text: `${systemPrompt}\nReply with raw valid JSON only. Do not include markdown fences or commentary.` }],
       },
-      contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-      generationConfig: { temperature },
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            {
+              text: `Do NOT generate an image. Reply with RAW VALID JSON ONLY.\n\n${userPrompt}`,
+            },
+          ],
+        },
+      ],
+      generationConfig: {
+        responseModalities: ['TEXT'],
+        temperature,
+      },
     });
 
     const stripped = stripMarkdownFences(extractNonThoughtText(data));
