@@ -90,7 +90,7 @@ function base64ToUint8Array(base64: string): Uint8Array {
 async function callGemini(payload: Record<string, unknown>): Promise<GeminiResponse> {
   const apiKey = getGeminiApiKey();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 50_000);
+  const timeout = setTimeout(() => controller.abort(), 120_000);
 
   try {
     const res = await fetch(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(apiKey)}`, {
@@ -190,10 +190,11 @@ export async function generateWebSnapshotWithGemini(
   const twistHint = buildTwistInstruction(twist, 'web_snapshot');
   const systemText = [
     'You are a creative front-end poster & mini-widget artist for Prompt Telephone.',
-    'Output ONLY a complete, self-contained HTML5 document (<!doctype html>...) with inline <style> and optional lightweight inline <script> micro-animations that visually depicts the user prompt as a charming miniature web app, retro ticket, interactive postcard, or dashboard.',
+    'Output ONLY a concise, lightweight, self-contained HTML5 document (<!doctype html>..., approx. 35-80 lines total) with inline <style> (and at most 1-2 short CSS/JS micro-animations) that visually depicts the user prompt as a charming miniature postcard, ticket, or poster.',
     'Rules:',
+    '- Keep markup & CSS compact and fast (approx. 35-80 lines total — avoid huge multi-hundred-line SVGs or repetitive styles).',
     '- Design for a 4:3 card viewport (body { margin: 0; min-height: 100vh; overflow: hidden; display: grid; place-items: center; }).',
-    '- Use playful CSS art, emojis, inline SVG, and typography.',
+    '- Use crisp CSS shapes, emojis, small inline SVG accents, and bold typography.',
     '- NEVER repeat the exact prompt sentence verbatim on screen — show it visually/playfully so another player can guess the prompt!',
     '- NEVER use external URLs, <link>, <script src=...>, fetch(), XMLHttpRequest, localStorage, or window.parent.',
     '- Return raw HTML only with no markdown commentary outside the HTML.',
@@ -203,9 +204,9 @@ export async function generateWebSnapshotWithGemini(
     .join('\n');
 
   const userMessage = [
-    'Do NOT generate an image. Reply with RAW HTML CODE ONLY (starting with <!doctype html>, no markdown fences or commentary).',
+    'Do NOT generate an image. Reply with RAW HTML CODE ONLY (starting with <!doctype html>, concise 35-80 lines, no markdown fences or commentary).',
     twistHint,
-    `Build a visual web snapshot for: ${prompt}`,
+    `Build a compact visual web snapshot for: ${prompt}`,
   ]
     .filter(Boolean)
     .join('\n');
